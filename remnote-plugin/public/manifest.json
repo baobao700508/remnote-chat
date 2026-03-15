@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "id": "remnote_chat",
+  "name": "RemNote Chat",
+  "author": "baobao700508",
+  "repoUrl": "https://github.com/baobao700508/remnote-chat",
+  "version": {
+    "major": 0,
+    "minor": 1,
+    "patch": 1
+  },
+  "theme": [],
+  "enableOnMobile": false,
+  "description": "RemNote Chat — 嵌入式 AI 聊天助手，通过 MCP 连接 RemNote 知识库",
+  "requestNative": false,
+  "requiredScopes": [
+    {
+      "type": "All",
+      "level": "Read"
+    }
+  ]
+}

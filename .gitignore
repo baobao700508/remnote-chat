@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+.remnote-bridge-venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# SQLite
+*.db
+
+# Environment
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test / Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node (remnote-plugin)
+remnote-plugin/node_modules/
+remnote-plugin/dist/
+remnote-plugin/PluginZip.zip
+
+# Plugin 预构建产物（根级副本，实际随 wheel 分发的在 src/remnote_chat/plugin_dist/）
+plugin_dist/
+
+# uv 锁定文件（可选提交，此处忽略以减少噪音）
+# uv.lock
