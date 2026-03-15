@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from remnote_chat.session import SessionManager
-from remnote_chat.storage import ChatStorage
+from remnote_chat.core.session import SessionManager
+from remnote_chat.core.storage import ChatStorage
 
 
 @pytest.fixture

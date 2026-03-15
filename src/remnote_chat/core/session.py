@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from .models import ActiveSession, Message, SessionInfo
+from ..models import ActiveSession, Message, SessionInfo
 from .storage import ChatStorage
 
 

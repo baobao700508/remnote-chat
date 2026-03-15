@@ -1,19 +1,17 @@
 [project]
 name = "remnote-chat"
 version = "0.1.0"
-description = "RemNote AI Chat — PydanticAI + FastAPI 后端，为 RemNote 提供嵌入式 AI 聊天"
-requires-python = ">=3.11"
+description = "RemNote AI Chat — 独立守护进程 + WebSocket + PydanticAI Agent"
+requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
     "pydantic-ai>=0.1.0",
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.32.0",
-    "httpx>=0.27.0",
+    "websockets>=13.0",
     "aiosqlite>=0.20.0",
 ]
 
 [project.scripts]
-remnote-chat = "remnote_chat.server:main"
+remnote-chat = "remnote_chat.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -28,6 +26,10 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/remnote_chat"]
+
+# 确保 plugin_dist/ 中的非 Python 文件（JS/CSS/HTML/JSON）被打进 wheel
+[tool.hatch.build.targets.wheel.force-include]
+"src/remnote_chat/plugin_dist" = "remnote_chat/plugin_dist"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

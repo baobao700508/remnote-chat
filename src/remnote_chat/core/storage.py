@@ -12,7 +12,7 @@ from pathlib import Path
 
 import aiosqlite
 
-from .models import Message, SessionInfo
+from ..models import Message, SessionInfo
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (

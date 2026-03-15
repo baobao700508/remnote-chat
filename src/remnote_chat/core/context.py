@@ -1,14 +1,14 @@
-"""上下文管理 — 历史截断与摘要生成。
+"""上下文管理 — 历史截断、焦点上下文注入与摘要生成。
 
 策略：
 1. Token 估算：len(text) / 4（对中英混合文本足够准确）
 2. 消息数超过 summary_threshold 时，旧消息压缩为 LLM 生成的摘要
-3. 最终上下文 = [system_prompt, summary(可选), 最近消息]，总量不超过 max_history_tokens
+3. 最终上下文 = [focus_context, summary(可选), 最近消息]，总量不超过 max_history_tokens
 """
 
 from __future__ import annotations
 
-from .models import Message, PreparedContext
+from ..models import Message, PreparedContext
 
 
 def estimate_tokens(text: str) -> int:
@@ -90,6 +90,46 @@ class ContextManager:
             was_truncated=was_truncated,
             summary_used=summary_used,
         )
+
+    def build_full_context(
+        self,
+        history: list[Message],
+        user_message: str,
+        existing_summary: str | None = None,
+        focus_outline: str | None = None,
+    ) -> list[dict[str, str]]:
+        """一步完成：截断 → 过滤 → 摘要注入 → 焦点上下文注入。
+
+        返回就绪的 message_history，传给 agent.stream_chat()。
+        不含 system_prompt（agent 自带）。
+        """
+        # 1. prepare_messages 做历史截断
+        prepared = self.prepare_messages(history, existing_summary=existing_summary)
+
+        # 2. 分离 user/assistant 消息和 summary system 消息
+        history_for_agent = [
+            m for m in prepared.messages
+            if m["role"] in ("user", "assistant") and m["content"] != user_message
+        ]
+        system_context = [
+            m for m in prepared.messages
+            if m["role"] == "system" and "摘要" in m.get("content", "")
+        ]
+        combined = system_context + history_for_agent
+
+        # 3. 构造焦点上下文 system message
+        if focus_outline:
+            context_content = (
+                "【当前页面】以下是用户正在查看的文档大纲。"
+                "其中 <!--remId--> 可直接用于工具调用。"
+                "优先从此大纲定位目标，不要调用 read_context 或 read_globe。\n\n"
+                + focus_outline
+            )
+        else:
+            context_content = "【当前页面】用户未聚焦任何文档。如需定位内容，使用 search 或 read_globe。"
+
+        # 4. 组装: [focus_context] + [summary] + history
+        return [{"role": "system", "content": context_content}] + combined
 
     def needs_summary(
         self, message_count: int, existing_summary: str | None
