@@ -6,7 +6,7 @@ PID 文件位置: ~/.remnote-chat/daemon.pid
 from __future__ import annotations
 
 import os
-import signal
+import sys
 from pathlib import Path
 
 PID_DIR = Path.home() / ".remnote-chat"
@@ -36,12 +36,24 @@ def remove_pid() -> None:
 
 
 def is_process_alive(pid: int) -> bool:
-    """检查进程是否存活（signal 0）。"""
-    try:
-        os.kill(pid, 0)
-        return True
-    except (OSError, ProcessLookupError):
+    """检查进程是否存活（跨平台）。"""
+    if sys.platform == "win32":
+        # Windows: 通过 OpenProcess 检查进程是否存在
+        import ctypes
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if handle:
+            kernel32.CloseHandle(handle)
+            return True
         return False
+    else:
+        # Unix: signal 0 仅检查存活，不发送信号
+        try:
+            os.kill(pid, 0)
+            return True
+        except (OSError, ProcessLookupError):
+            return False
 
 
 def check_daemon() -> int | None:

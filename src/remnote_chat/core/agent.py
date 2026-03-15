@@ -15,6 +15,7 @@ from typing import Any
 from pydantic_ai import Agent
 from pydantic_ai.agent import CallToolsNode, ModelRequestNode
 from pydantic_ai.mcp import MCPServerStdio
+from pydantic_ai.usage import UsageLimits
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
     FunctionToolResultEvent,
@@ -157,6 +158,7 @@ class ChatAgent:
             self._mcp_command,
             args=self._mcp_args,
             timeout=30,
+            max_retries=3,
         )
 
     def _create_agent(self) -> Agent:
@@ -227,7 +229,9 @@ class ChatAgent:
             history = _convert_history(message_history) if message_history else None
 
             async with self._agent.iter(
-                user_message, message_history=history
+                user_message,
+                message_history=history,
+                usage_limits=UsageLimits(request_limit=200),
             ) as run:
                 async for node in run:
                     if isinstance(node, ModelRequestNode):

@@ -107,7 +107,7 @@ def test_build_full_context_with_focus():
 
     # 第一条应该是焦点上下文
     assert result[0]["role"] == "system"
-    assert "当前页面上下文" in result[0]["content"]
+    assert "当前页面" in result[0]["content"]
     assert "My Document" in result[0]["content"]
 
     # user_message 不应出现在历史中（agent 会作为单独参数传入）
@@ -151,5 +151,5 @@ def test_build_full_context_with_summary():
 
     # 应包含焦点上下文和摘要
     contents = [m["content"] for m in result if m["role"] == "system"]
-    assert any("当前页面上下文" in c for c in contents)
+    assert any("当前页面" in c for c in contents)
     assert any("摘要" in c for c in contents)

@@ -79,23 +79,32 @@ async def run_daemon(config: ChatConfig, ready_fd: int | None = None) -> None:
     write_pid()
     _log(f"守护进程启动 (PID={os.getpid()}, ws={config.ws_port}, plugin={config.plugin_port})")
 
-    if ready_fd is not None:
-        try:
-            os.write(ready_fd, b"ready\n")
-            os.close(ready_fd)
-        except OSError:
-            pass
+    _notify_ready(ready_fd)
 
     # ── 信号处理 ──
     shutdown_event = asyncio.Event()
-    loop = asyncio.get_running_loop()
 
-    def _handle_signal() -> None:
-        _log("收到终止信号，准备关闭...")
-        shutdown_event.set()
+    if sys.platform == "win32":
+        # Windows: asyncio 不支持 add_signal_handler，使用 signal.signal 替代
+        def _win_handler(signum: int, frame: object) -> None:
+            _log("收到终止信号，准备关闭...")
+            shutdown_event.set()
 
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(sig, _handle_signal)
+        signal.signal(signal.SIGTERM, _win_handler)
+        signal.signal(signal.SIGINT, _win_handler)
+        # SIGBREAK = CTRL_BREAK_EVENT，disconnect 用它来通知关闭
+        if hasattr(signal, "SIGBREAK"):
+            signal.signal(signal.SIGBREAK, _win_handler)
+    else:
+        # Unix: 使用 asyncio signal handler（线程安全）
+        loop = asyncio.get_running_loop()
+
+        def _handle_signal() -> None:
+            _log("收到终止信号，准备关闭...")
+            shutdown_event.set()
+
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, _handle_signal)
 
     # ── 超时定时器 ──
     timeout_seconds = config.daemon_timeout_minutes * 60
@@ -133,6 +142,27 @@ async def run_daemon(config: ChatConfig, ready_fd: int | None = None) -> None:
     await storage.close()
     remove_pid()
     _log("守护进程已关闭")
+
+
+def _notify_ready(ready_fd: int | None) -> None:
+    """通知父进程 daemon 已就绪（跨平台）。"""
+    # 方式 1: Unix pipe fd
+    if ready_fd is not None:
+        try:
+            os.write(ready_fd, b"ready\n")
+            os.close(ready_fd)
+            return
+        except OSError:
+            pass
+
+    # 方式 2: Windows 临时文件
+    ready_file = os.environ.get("_REMNOTE_CHAT_READY_FILE")
+    if ready_file:
+        try:
+            from pathlib import Path
+            Path(ready_file).write_text("ready")
+        except OSError:
+            pass
 
 
 def _log(msg: str) -> None:
