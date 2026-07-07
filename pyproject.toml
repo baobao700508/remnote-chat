@@ -5,7 +5,7 @@ description = "RemNote AI Chat — 独立守护进程 + WebSocket + PydanticAI A
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
-    "pydantic-ai>=0.1.0",
+    "pydantic-ai>=1.102.0",
     "websockets>=13.0",
     "aiosqlite>=0.20.0",
 ]
